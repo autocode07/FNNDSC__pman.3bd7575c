@@ -1,0 +1,10 @@
+.dockerignore
+Dockerfile
+.travis.yml
+.gitignore
+.github
+.git
+LICENSE
+CHRIS_REMOTE_FS
+venv/
+

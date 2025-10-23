@@ -48,12 +48,13 @@ class CromwellClient:
         res.raise_for_status()
         return from_json(WorkflowIdAndStatus, res.text)
 
-    def query(self, label: Optional[Dict[str, str]] = None) -> WorkflowQueryResponse:
-        query_dict = {}
-        if label:
-            query_dict['label'] = label
-        res = CromwellAPI.query(query_dict=query_dict,
-                                auth=self.auth, raise_for_status=True)
+    def query(self, label: Optional[Dict[str, str]]=None) ->WorkflowQueryResponse:
+        """TODO: Implement this function"""
+        res = CromwellAPI.query(
+            auth=self.auth,
+            label=label,
+            raise_for_status=True
+        )
         return from_json(WorkflowQueryResponse, res.text)
 
     def metadata(self, uuid: WorkflowId) -> Optional[WorkflowMetadataResponse]:

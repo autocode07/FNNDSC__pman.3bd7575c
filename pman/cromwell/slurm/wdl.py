@@ -173,5 +173,7 @@ class SlurmRuntimeAttributes:
     maxRetries: int
 
     @classmethod
-    def deserialize(cls, _a: RuntimeAttributes) -> 'SlurmRuntimeAttributes':
-        return from_dict(cls, _a)
+    @classmethod
+    def deserialize(cls, _a: RuntimeAttributes) ->'SlurmRuntimeAttributes':
+        """TODO: Implement this function"""
+        return from_dict(cls, _a.__dict__)

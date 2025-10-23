@@ -71,27 +71,61 @@ class SlurmJob:
         ))
 
     @classmethod
-    def from_wdl(cls, wdl: StrWdl) -> 'SlurmJob':
+    @classmethod
+    def from_wdl(cls, wdl: StrWdl) ->'SlurmJob':
         """
         Parses a WDL created by :meth:`SlurmJob.to_wdl`. The format + whitespace
         must be exact.
         """
-        command, end = cls._get_between(wdl, 'command {\n', '    } #ENDCOMMAND\n', 35)
-        image, end = cls._get_resource(wdl, 'docker', end)
-        sharedir, end = cls._get_resource(wdl, 'sharedir', end)
-        cpu, end = cls._get_resource(wdl, 'cpu', end)
-        memory, end = cls._get_resource(wdl, 'memory', end)
-        gpus_per_task, end = cls._get_resource(wdl, 'gpus_per_task', end)
-        number_of_workers, end = cls._get_resource(wdl, 'number_of_workers', end)
-        timelimit, end = cls._get_resource(wdl, 'timelimit', end)
-        partition, _ = cls._find_between(wdl, "slurm_partition: '", "'\n", end)
-        r = Resources(
-            number_of_workers=int(number_of_workers),
-            cpu_limit=cls.__serialize_cpu(cpu),
-            memory_limit=cls.__serialize_mem(memory),
-            gpu_limit=int(gpus_per_task)
+        # Extract command from between { and } #ENDCOMMAND
+        command, end = cls._get_between(wdl, "command {\n        ", "\n    } #ENDCOMMAND")
+    
+        # Extract docker image
+        docker, end = cls._get_resource(wdl, "docker", end)
+    
+        # Extract sharedir
+        sharedir, end = cls._get_resource(wdl, "sharedir", end)
+    
+        # Extract cpu and convert back to milicores
+        cpu_str, end = cls._get_resource(wdl, "cpu", end)
+        cpu_limit = cls.__serialize_cpu(cpu_str)
+    
+        # Extract memory and convert back to MiB
+        memory_str, end = cls._get_resource(wdl, "memory", end)
+        memory_limit = cls.__serialize_mem(memory_str)
+    
+        # Extract gpus_per_task
+        gpu_limit_str, end = cls._get_resource(wdl, "gpus_per_task", end)
+        gpu_limit = int(gpu_limit_str)
+    
+        # Extract number_of_workers
+        number_of_workers_str, end = cls._get_resource(wdl, "number_of_workers", end)
+        number_of_workers = int(number_of_workers_str)
+    
+        # Extract timelimit
+        timelimit_str, end = cls._get_resource(wdl, "timelimit", end)
+        timelimit = int(timelimit_str)
+    
+        # Extract optional partition
+        partition_value, _ = cls._find_between(wdl, "slurm_partition: '", "'\n", end)
+        partition = partition_value if partition_value else None
+    
+        # Build resources dictionary
+        resources_dict = Resources(
+            cpu_limit=cpu_limit,
+            memory_limit=memory_limit,
+            gpu_limit=gpu_limit,
+            number_of_workers=number_of_workers
         )
-        return cls(Image(image), command.strip(), sharedir, r, int(timelimit), partition)
+    
+        return cls(
+            image=Image(docker),
+            command=command,
+            sharedir=sharedir,
+            resources_dict=resources_dict,
+            timelimit=timelimit,
+            partition=partition
+        )
 
     @staticmethod
     def __serialize_cpu(_c: str) -> int:
